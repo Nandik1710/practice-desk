@@ -1,0 +1,22 @@
+{
+  "name": "@practice-desk/frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "lucide-react": "^1.94.0",
+    "pdfjs-dist": "^5.7.284",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5",
+    "typescript": "~5.9.3",
+    "vite": "^7.2.0"
+  }
+}

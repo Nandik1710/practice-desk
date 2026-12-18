@@ -1,0 +1,27 @@
+{
+  "name": "practice-desk",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "seed": "npm run build -w backend && node --env-file=.env scripts/seed.mjs",
+    "setup": "node scripts/setup.mjs",
+    "build": "npm run build --workspaces",
+    "start": "npm start -w backend",
+    "test": "npm test -w backend",
+    "test:browser": "node --test scripts/workspaces.spec.mjs",
+    "test:chat": "node --env-file-if-exists=.env scripts/chat.mjs",
+    "test:evaluation": "npm run build -w backend && node scripts/evaluate.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "ci": "node scripts/ci.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

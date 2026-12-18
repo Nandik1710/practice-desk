@@ -1,0 +1,61 @@
+services:
+  mongo:
+    image: mongo:8.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - data:/data/db
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27180}:27017"
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - |
+          try {
+            if (db.hello().isWritablePrimary && db.hello().setName === "rs0") quit(0)
+            if (!db.hello().setName) rs.initiate({_id:"rs0", members:[{_id:0,host:"mongo:27017"}]})
+          } catch (err) { print(err.codeName) }
+          quit(1)
+      interval: 5s
+      timeout: 8s
+      retries: 20
+      start_period: 10s
+
+  web:
+    build: .
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/practice_desk?replicaSet=rs0
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Run npm run setup first}
+      APP_ORIGIN: ${APP_ORIGIN:-http://127.0.0.1:${WEB_PORT:-3000}}
+      ORIGINAL_BUDGET_MIB: ${ORIGINAL_BUDGET_MIB:-150}
+      WORKER_WAKE_URL: http://worker:8000/wake
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      CHAT_CALLS_PER_MINUTE: ${CHAT_CALLS_PER_MINUTE:-6}
+      WORKER_WAKE_SECRET: ${WORKER_WAKE_SECRET:?Run npm run setup first}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment:
+      WORKER_WAKE_SECRET: ${WORKER_WAKE_SECRET:?Run npm run setup first}
+      MONGODB_URI: mongodb://mongo:27017/practice_desk?replicaSet=rs0
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      VISION_PAGE_LIMIT: ${VISION_PAGE_LIMIT:-4}
+    ports:
+      - "127.0.0.1:${WORKER_PORT:-8000}:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  data:

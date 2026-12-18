@@ -1,0 +1,25 @@
+{
+  "name": "@practice-desk/backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node --env-file-if-exists=../.env dist/server.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@better-auth/mongo-adapter": "^1.7.30",
+    "better-auth": "^1.7.30",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6",
+    "mongodb": "^7",
+    "pdf-lib": "^1.17.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5",
+    "@types/node": "^22",
+    "typescript": "~5.9.3"
+  }
+}

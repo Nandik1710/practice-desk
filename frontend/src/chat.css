@@ -1,0 +1,17 @@
+.chat { margin:16px 0; background:#ffffffa3; border:1px solid white; backdrop-filter:blur(16px); border-radius:14px; padding:16px; min-width:0 }
+.chat-head {flex-wrap:wrap; gap:8px}
+.chat-head strong,.chat .ask button {display:flex; align-items:center; gap:8px}
+.chat-head select {max-width:100%; flex:0 1 auto; border:1px solid var(--line); padding:0 10px; border-radius:10px; background:#fff}
+.chat .thread {margin:12px 0; max-height:410px; overflow:auto; overscroll-behavior:contain; font-size:15px}
+.chat small {color:var(--muted); display:block; margin:6px 0}
+.turn {margin:10px 0; line-height:1.5}
+.turn.user {background:var(--ink);color:white; padding:9px 14px; max-width:85%; width:fit-content; margin-left:auto; border-radius:14px 14px 3px 14px}
+.claim {margin:10px 0}
+.claim button {text-align:left;display:block; width:100%; white-space:normal; height:auto; padding:8px 12px; border-left:3px solid #ffd100; background:#fff; border-radius:4px 10px 10px 4px; margin:5px 0; font-size:13px; overflow-wrap:anywhere}
+.claim button:hover {background:#fff9ce}
+.claim button span {display:block; font-weight:400; white-space:pre-wrap; margin-top:3px}
+.chat .ask {display:flex; gap:8px; align-items:center}
+.chat .ask input {margin:0;flex:1}
+.chat .ask button {width:auto;margin:0;height:44px}
+.chat .vision-option {margin-bottom:0;font-size:12px}
+@media(max-width:500px){.chat{padding:10px}.chat-head select{width:100%}.chat .ask input{font-size:14px}.chat .ask button{padding:0 10px}}

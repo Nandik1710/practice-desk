@@ -1,0 +1,452 @@
+{
+  "version": 1,
+  "collections": {
+    "user": {
+      "required": ["email", "name", "emailVerified", "createdAt", "updatedAt"],
+      "properties": {
+        "email": { "bsonType": "string", "minLength": 1 },
+        "name": { "bsonType": "string", "minLength": 1 },
+        "emailVerified": { "bsonType": "bool" },
+        "createdAt": { "bsonType": "date" },
+        "updatedAt": { "bsonType": "date" }
+      },
+      "indexes": [
+        {
+          "key": {
+            "email": 1
+          },
+          "unique": true
+        }
+      ]
+    },
+    "account": {
+      "required": ["accountId", "providerId", "userId"],
+      "properties": {
+        "accountId": { "bsonType": "string", "minLength": 1 },
+        "providerId": { "bsonType": "string", "minLength": 1 },
+        "userId": { "bsonType": "objectId" }
+      },
+      "indexes": [
+        {
+          "key": {
+            "providerId": 1,
+            "accountId": 1
+          },
+          "unique": true
+        },
+        {
+          "key": {
+            "userId": 1
+          }
+        }
+      ]
+    },
+    "session": {
+      "required": ["token", "userId", "expiresAt"],
+      "properties": {
+        "token": { "bsonType": "string", "minLength": 1 },
+        "userId": { "bsonType": "objectId" },
+        "expiresAt": { "bsonType": "date" }
+      },
+      "indexes": [
+        {
+          "key": {
+            "token": 1
+          },
+          "unique": true
+        },
+        {
+          "key": {
+            "userId": 1
+          }
+        },
+        {
+          "key": {
+            "expiresAt": 1
+          },
+          "expireAfterSeconds": 0
+        }
+      ]
+    },
+    "verification": {
+      "required": ["identifier", "value", "expiresAt"],
+      "properties": {
+        "identifier": { "bsonType": "string", "minLength": 1 },
+        "value": { "bsonType": "string", "minLength": 1 },
+        "expiresAt": { "bsonType": "date" }
+      },
+      "indexes": [
+        {
+          "key": {
+            "identifier": 1
+          }
+        },
+        {
+          "key": {
+            "expiresAt": 1
+          },
+          "expireAfterSeconds": 0
+        }
+      ]
+    },
+    "firms": {
+      "required": ["name", "createdAt", "ownerUserId"],
+      "properties": {
+        "name": { "bsonType": "string", "minLength": 1 },
+        "createdAt": { "bsonType": "date" },
+        "ownerUserId": { "bsonType": "string", "minLength": 1 }
+      },
+      "indexes": [
+        {
+          "key": {
+            "ownerUserId": 1
+          },
+          "unique": true
+        }
+      ]
+    },
+    "memberships": {
+      "required": ["firmId", "userId", "role", "active", "assignedClientIds"],
+      "properties": {
+        "firmId": { "bsonType": "objectId" },
+        "userId": { "bsonType": "string", "minLength": 1 },
+        "role": {
+          "enum": ["owner", "admin", "accountant", "client"]
+        },
+        "active": { "bsonType": "bool" },
+        "assignedClientIds": {
+          "bsonType": "array",
+          "items": { "bsonType": "objectId" },
+          "uniqueItems": true
+        }
+      },
+      "indexes": [
+        {
+          "key": {
+            "firmId": 1,
+            "userId": 1
+          },
+          "unique": true
+        },
+        {
+          "key": {
+            "userId": 1,
+            "active": 1
+          }
+        }
+      ]
+    },
+    "clients": {
+      "required": ["firmId", "name", "pdfCount", "createdAt"],
+      "properties": {
+        "firmId": { "bsonType": "objectId" },
+        "name": { "bsonType": "string", "minLength": 1 },
+        "pdfCount": { "bsonType": ["int", "long"], "minimum": 0 },
+        "createdAt": { "bsonType": "date" }
+      },
+      "indexes": [
+        {
+          "key": {
+            "firmId": 1,
+            "name": 1
+          }
+        }
+      ]
+    },
+    "workspaceIndexes": {
+      "required": ["firmId", "clientId", "version"],
+      "properties": {
+        "firmId": { "bsonType": "objectId" },
+        "clientId": { "bsonType": "objectId" },
+        "version": { "bsonType": ["int", "long"], "minimum": 0 }
+      },
+      "indexes": [
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1
+          },
+          "unique": true
+        }
+      ]
+    },
+    "documents": {
+      "required": ["firmId", "clientId", "filename", "mime", "size", "sha256", "uploadedBy", "state", "createdAt", "jobId"],
+      "properties": {
+        "firmId": { "bsonType": "objectId" },
+        "clientId": { "bsonType": "objectId" },
+        "filename": { "bsonType": "string", "minLength": 1 },
+        "mime": { "enum": ["application/pdf", "image/png", "image/jpeg"] },
+        "size": { "bsonType": ["int", "long"], "minimum": 1, "maximum": 5242880 },
+        "sha256": { "bsonType": "string", "pattern": "^[a-f0-9]{64}$" },
+        "createdAt": { "bsonType": "date" },
+        "jobId": { "bsonType": "objectId" },
+        "uploadedBy": { "bsonType": "string", "minLength": 1 },
+        "state": {
+          "enum": ["Queued", "Processing", "Ready", "Failed"]
+        }
+      },
+      "indexes": [
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1,
+            "sha256": 1
+          },
+          "unique": true
+        },
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1,
+            "state": 1
+          }
+        },
+        {
+          "key": { "firmId": 1, "clientId": 1, "_id": -1 }
+        }
+      ]
+    },
+    "originals": {
+      "required": ["firmId", "clientId", "documentId", "content"],
+      "properties": {
+        "firmId": { "bsonType": "objectId" },
+        "clientId": { "bsonType": "objectId" },
+        "documentId": { "bsonType": "objectId" },
+        "content": { "bsonType": "binData" }
+      },
+      "indexes": [
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1,
+            "documentId": 1
+          },
+          "unique": true
+        }
+      ]
+    },
+    "jobs": {
+      "required": ["firmId", "clientId", "documentId", "revision", "stage", "status", "attempts", "createdAt"],
+      "properties": {
+        "firmId": { "bsonType": "objectId" },
+        "clientId": { "bsonType": "objectId" },
+        "documentId": { "bsonType": "objectId" },
+        "revision": { "bsonType": ["int", "long"], "minimum": 0 },
+        "stage": {
+          "enum": ["extraction", "indexing"]
+        },
+        "status": {
+          "enum": ["Queued", "Processing", "Ready", "Failed"]
+        },
+        "attempts": { "bsonType": ["int", "long"], "minimum": 0 },
+        "nextRunAt": { "bsonType": "date" },
+        "lastRetryAt": { "bsonType": "date" },
+        "visionAllowed": { "bsonType": "bool" },
+        "visionCalls": { "bsonType": "int", "minimum": 0, "maximum": 8 },
+        "visionTokens": { "bsonType": ["int", "long"], "minimum": 0 },
+        "visionModel": { "bsonType": "string" },
+        "visionLastStatus": { "bsonType": "string" },
+        "needsOcr": { "bsonType": "bool" },
+        "pageCount": { "bsonType": "int", "minimum": 1, "maximum": 50 },
+        "leaseUntil": { "bsonType": "date" },
+        "token": { "bsonType": "string", "minLength": 32 },
+        "checkpoints": { "bsonType": "object", "properties": {
+          "extraction": { "bsonType": ["int", "long"], "minimum": 1 },
+          "indexing": { "bsonType": ["int", "long"], "minimum": 1 }
+        }},
+        "createdAt": { "bsonType": "date" }
+      },
+      "indexes": [
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1,
+            "documentId": 1
+          },
+          "unique": true
+        },
+        {
+          "key": {
+            "status": 1,
+            "nextRunAt": 1
+          }
+        },
+        {
+          "key": {
+            "status": 1,
+            "leaseUntil": 1
+          }
+        },
+        {
+          "key": { "firmId": 1, "nextRunAt": 1, "_id": 1 }
+        }
+      ]
+    },
+    "pages": {
+      "required": ["firmId", "clientId", "documentId", "revision", "pageNo", "transcription", "layout", "fields", "rows", "warnings", "method", "version", "width", "height", "ocrRegions", "totals"],
+      "properties": {
+        "firmId": { "bsonType": "objectId" },
+        "clientId": { "bsonType": "objectId" },
+        "documentId": { "bsonType": "objectId" },
+        "revision": { "bsonType": ["int", "long"], "minimum": 0 },
+        "pageNo": { "bsonType": ["int", "long"], "minimum": 1 },
+        "transcription": { "bsonType": "string", "minLength": 0 },
+        "version": { "enum": [1] },
+        "width": { "bsonType": "number", "minimum": 0 },
+        "height": { "bsonType": "number", "minimum": 0 },
+        "scan": { "bsonType": ["object", "null"] },
+        "ocrRegions": { "bsonType": "array" },
+        "totals": { "bsonType": ["object", "null"] },
+        "layout": { "bsonType": "array" },
+        "fields": { "bsonType": "object" },
+        "rows": { "bsonType": "array" },
+        "warnings": { "bsonType": "array" },
+        "method": { "bsonType": "string", "minLength": 1 }
+      },
+      "indexes": [
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1,
+            "documentId": 1,
+            "revision": 1,
+            "pageNo": 1
+          },
+          "unique": true
+        }
+      ]
+    },
+    "chunks": {
+      "required": ["firmId", "clientId", "documentId", "revision", "pageNo", "ordinal", "heading", "passage", "identifiers", "anchors"],
+      "properties": {
+        "firmId": { "bsonType": "objectId" },
+        "clientId": { "bsonType": "objectId" },
+        "documentId": { "bsonType": "objectId" },
+        "revision": { "bsonType": ["int", "long"], "minimum": 0 },
+        "pageNo": { "bsonType": ["int", "long"], "minimum": 1 },
+        "ordinal": { "bsonType": ["int", "long"], "minimum": 0 },
+        "heading": { "bsonType": "string", "minLength": 0 },
+        "passage": { "bsonType": "string", "minLength": 1 },
+        "identifiers": { "bsonType": "array" },
+        "anchors": { "bsonType": "array" }
+      },
+      "indexes": [
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1,
+            "documentId": 1,
+            "revision": 1,
+            "pageNo": 1,
+            "ordinal": 1
+          },
+          "unique": true
+        },
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1,
+            "identifiers": 1
+          }
+        },
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1,
+            "heading": "text",
+            "passage": "text"
+          }
+        }
+      ]
+    },
+    "conversations": {
+      "required": ["firmId", "clientId", "userId"],
+      "properties": {
+        "firmId": { "bsonType": "objectId" },
+        "clientId": { "bsonType": "objectId" },
+        "userId": { "bsonType": "string", "minLength": 1 }
+      },
+      "indexes": [
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1,
+            "userId": 1
+          }
+        }
+      ]
+    },
+    "messages": {
+      "required": ["firmId", "clientId", "conversationId", "role", "body", "citations", "createdAt"],
+      "properties": {
+        "firmId": { "bsonType": "objectId" },
+        "clientId": { "bsonType": "objectId" },
+        "conversationId": { "bsonType": "objectId" },
+        "role": {
+          "enum": ["user", "assistant"]
+        },
+        "body": { "bsonType": "string", "minLength": 1 },
+        "citations": { "bsonType": "array" },
+        "createdAt": { "bsonType": "date" }
+      },
+      "indexes": [
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1,
+            "conversationId": 1,
+            "createdAt": 1
+          }
+        }
+      ]
+    },
+    "retrievalLocks": {
+      "required": ["firmId","clientId","writes"],
+      "properties": {
+        "firmId": {"bsonType":"objectId"},
+        "clientId": {"bsonType":"objectId"},
+        "writes": {"bsonType":["int","long"]}
+      },
+      "indexes": [{"key":{"firmId":1,"clientId":1},"unique":true}]
+    },
+    "retrievalCache": {
+      "required": ["firmId", "clientId", "keyDigest", "version", "evidenceIds", "expiresAt"],
+      "properties": {
+        "firmId": { "bsonType": "objectId" },
+        "clientId": { "bsonType": "objectId" },
+        "keyDigest": { "bsonType": "string", "minLength": 1 },
+        "version": { "bsonType": ["int", "long"], "minimum": 0 },
+        "evidenceIds": {
+          "bsonType": "array",
+          "items": { "bsonType": "objectId" },
+          "uniqueItems": true
+        },
+        "expiresAt": { "bsonType": "date" }
+      },
+      "indexes": [
+        {
+          "key": {
+            "firmId": 1,
+            "clientId": 1,
+            "keyDigest": 1
+          },
+          "unique": true
+        },
+        {
+          "key": {
+            "expiresAt": 1
+          },
+          "expireAfterSeconds": 0
+        }
+      ]
+    },
+    "storageBudget": {
+      "required": ["reservedBytes"],
+      "properties": {
+        "reservedBytes": { "bsonType": ["int", "long"], "minimum": 0 }
+      },
+      "indexes": []
+    }
+  }
+}
