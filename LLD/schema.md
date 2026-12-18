@@ -1,6 +1,6 @@
 # MongoDB collections and processing contract
 
-[Practice Desk](../HLD/architecture.md) uses a local replica set. P02 provisions the collections, BSON validators and indexes in [contract version 1](../shared/collections.json). Node installs the contract and Python loads the same file. Application IDs are ObjectIds. Memberships and firm ownership use the string ID returned by Better Auth. The adapter stores its own user references as ObjectIds. System dates are UTC and page numbers are 1-based. Digital extraction stages private pages. P06 stages OCR evidence. P07 publishes verified revisions. Chat remains planned.
+[Practice Desk](../HLD/architecture.md) uses a local replica set. P02 provisions the collections, BSON validators and indexes in [contract version 1](../shared/collections.json). Node installs the contract and Python loads the same file. Application IDs are ObjectIds. Memberships and firm ownership use the string ID returned by Better Auth. The adapter stores its own user references as ObjectIds. System dates are UTC and page numbers are 1-based. Digital extraction stages private pages. P06 stages OCR evidence. P07 publishes verified revisions. Chat retrieves evidence from Ready documents in the authorised workspace and returns page citations.
 
 ## P01 health contract
 
