@@ -15,9 +15,9 @@ Use the private demo credentials in two separate browser sessions. Signing up cr
 
 Chat returns excerpts by default. Opt in separately for Gemini chat and for vision during upload. Review generated claims against the linked page.
 
-Start with the [run, test and deployment guide](DEPLOY.md). See the [two-firm evaluation](#two-firm-evaluation-p09) for reviewer scenarios and measured results.
+Start with the [run, test and deployment guide](DEPLOY.md). See the [two-firm evaluation](#two-firm-evaluation) for reviewer scenarios and measured results.
 
-## Project guide
+## Documentation
 
 | Start here | What it contains |
 | --- | --- |
@@ -49,16 +49,15 @@ Start with the [run, test and deployment guide](DEPLOY.md). See the [two-firm ev
 Use Node.js 22.13+ with npm and Docker with Linux containers and Compose v2 or newer. Start Docker first. Run these commands from the repository root. In Windows PowerShell, use `npm.cmd` if script execution is restricted.
 
 ```sh
+npm ci
 npm run setup
 docker compose up --build -d --wait
 npm run smoke
 ```
 
-Open [Practice Desk](http://127.0.0.1:3000). Choose **Create a practice** to register a separate owner account. Enter your name, practice name, email and a password of 10–128 characters. Use **New client** to add a workspace. **Team access** assigns existing members. A fresh practice has only its owner. Invitations and email verification are outside this milestone.
+Open [Practice Desk](http://127.0.0.1:3000). Choose **Create a practice** to register a separate owner account. Enter your name, practice name, email and a password of 10–128 characters. Use **New client** to add a workspace. **Team access** assigns existing members. A fresh practice has only its owner. Invitations and email verification are outside the prototype.
 
-The status indicator checks the Express connection to MongoDB. Check again reruns the probe. The smoke command also checks Python. Stop the stack with `docker compose down`. The named database volume survives this command.
-
-Setup generates independent random values for `BETTER_AUTH_SECRET` and `WORKER_WAKE_SECRET` in ignored `.env`. Run setup again after upgrading from P03 to append a missing wake secret. Existing assignments are preserved. If configuring by hand, follow [.env.example](.env.example) and supply at least 32 random characters for each secret. Set `APP_ORIGIN` to the exact HTTPS origin for any hosted instance. Compose uses its own local MongoDB URL and binds ports to loopback. Native processes use `MONGODB_URI` from the root .env. The local database uses no authentication and is suitable only for isolated development. No cloud keys are needed.
+Setup creates private authentication and worker secrets in the ignored `.env` file. Compose stores documents in a named MongoDB volume. Use `docker compose stop` to pause the app. See the [release guide](DEPLOY.md) for configuration and test commands.
 
 | Service | Liveness | Readiness |
 | --- | --- | --- |
@@ -96,7 +95,7 @@ Select a client. Drop files onto **Documents** or use **Choose files**. Use synt
 
 Each file receives its own result. A duplicate points to the existing document in that client, even if the filename changed. Changed bytes create another document. The library shows the upload time, size, short ID, status and a download button for the exact original. Use **Older** and **Newer** for libraries over 50 files. While a visible page contains queued or processing work, it refreshes every five seconds. Use **Refresh documents** to check for changes after an error or another user's upload.
 
-Originals, jobs and staged pages persist in the local MongoDB volume. External scan processing is opt-in. See the [upload API and error codes](LLD/schema.md#p03-upload-api).
+Originals, jobs and staged pages persist in the local MongoDB volume. External scan processing is opt-in. See the [upload API and error codes](LLD/schema.md#upload-api).
 
 ## Digital extraction
 
@@ -106,7 +105,7 @@ The extractor uses English labels and column positions. It preserves text and po
 
 To repeat T17–T20, set `DESK_FIXTURES` to the supplied synthetic fixture directory and run `npm run ci`. The [digital checks](scripts/digital.mjs) submit test documents through Express, wait for the real worker and verify the saved BSON with Zod. Without that directory, CI runs the generated unfamiliar invoice and skips the supplied-file assertions. Use only the supplied synthetic directory for this option.
 
-## Scan extraction (P06)
+## Scan extraction
 
 The worker image includes Tesseract with English and orientation data, Pillow and headless OpenCV. Native installs also need the Tesseract executable on PATH with eng and osd language data. Local OCR can misread columns, faint digits and handwriting. When high-confidence printed rows have complete numeric cells, the optional vision pass reads just annotations from the corrected page. It cannot replace those printed totals. Check flagged values against the original. An unreadable required page blocks indexing.
 
@@ -116,7 +115,7 @@ For optional vision, add `GEMINI_API_KEY` to the ignored root `.env` using an el
 
 For later verification use `npm run ci` with `DESK_FIXTURES` pointing to the supplied synthetic directory. Offline checks include failure simulations and local scans. To explicitly send difficult pages from the timber, recovery and Cedar scan fixtures to Google, also set `$env:DESK_LIVE_VISION='1'` for that run. Clear it afterwards with `Remove-Item Env:DESK_LIVE_VISION`. Live checks require the key and available quota.
 
-## Search and inspection (P07)
+## Search and inspection
 
 Open a client library and search Ready documents by text or an exact reference. Select a result to jump to its source, or choose **Inspect** for a Ready file. Use Previous, Next and Zoom in to review original pages. Select a field, row or warning to highlight the evidence. Open Transcription to see the extracted text. The reconciliation section shows printed minus calculated amounts.
 
@@ -124,7 +123,7 @@ Assigned accountants and practice managers can use **Export JSON** for the compl
 
 To include the real indexing and inspection checks in the browser suite, install the native worker dependencies below, build the app, start the local MongoDB replica set and set `$env:DESK_PYTHON=(Resolve-Path worker/.venv/Scripts/python.exe).Path` before `npm run test:browser`. The suite uses a disposable database and generated invoices.
 
-## Evidence-backed chat (P08)
+## Evidence-backed chat
 
 Open **Ask your documents** in a client library. Choose all Ready documents or one file. Each selection has its own private history. Select a quotation to open the original with the cited region highlighted. Check OCR warnings in the inspector, particularly on identifiers. For ambiguous GSTIN prefixes, the worker compares two numeric OCR passes and records the original reading for review.
 
@@ -142,7 +141,7 @@ The library shows the active stage. For a failed job, **Retry** queues the same 
 
 Run `npm run ci` for the isolated worker tests against a real MongoDB replica set. The [recovery script](scripts/recovery.py) exercises competing consumers, an interrupted subprocess, expired tokens, delayed retries, fair scheduling, test-only publication and wake authentication. It runs in a separate test database. No local demo documents are processed. The browser suite separately injects a failed job and a lost wake response to test the UI and delivery retries.
 
-## Two-firm evaluation (P09)
+## Two-firm evaluation
 
 Run `npm ci` once, then `npm run test:evaluation` from the repository root with Docker Desktop running. The [evaluation script](scripts/evaluate.mjs) builds an isolated Compose project on dynamic loopback ports. It uses random accounts, generated two-page invoices and an empty provider key. It removes its own containers and volume on exit. No demo credentials or downloaded fixtures are required.
 
@@ -157,7 +156,7 @@ Run `npm ci` once, then `npm run test:evaluation` from the repository root with 
 
 Queue wait runs from job creation to first observed claim. Processing runs from that observation to Ready, including any indexing wait.
 
-### P09 results on 18 December 2026
+### Results on 18 December 2026
 
 Run `npm run test:evaluation` after `npm ci` with Docker running. Use `npm run test:browser` with the local app built, Chrome, DESK_PYTHON pointing to the worker virtual environment executable and DESK_FIXTURES set to the supplied synthetic directory for the browser checks.
 

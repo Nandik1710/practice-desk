@@ -2,40 +2,6 @@
 
 The [hosted app](https://practice-desk-1710.onrender.com) runs Express and a Python processing service on Render Free with separate credentials for MongoDB Atlas Free. The same services run locally with Docker Compose.
 
-## Local foundation
-
-The [Compose stack](../compose.yaml) runs two application containers and MongoDB 8 on a single-node replica set. Express serves the compiled React app and JSON API. Python exposes health and readiness through FastAPI. Each process checks for a writable replica-set primary. Express applies the [shared MongoDB contract](../shared/collections.json) before accepting API traffic. Python can read and validate the version of a scoped workspace. The consumer processes one leased job at a time. Gemini is optional for synthetic documents. The [README](../README.md#run-locally) describes setup.
-
-## Identity and workspace boundaries
-
-Better Auth stores accounts and sessions in MongoDB. Registration creates a new practice and owner membership together. The browser receives an HTTP-only cookie. Express checks the session and current membership on every scoped request. Owners and admins have practice-wide access and can assign existing members to clients. Accountants can access their assigned clients. A client user can have at most one assignment within a firm. Membership and role may vary between firms for the same account.
-
-The Carbon Ledger shell uses CSS, DM Sans and Lucide. The server returns only accessible practices and clients. React remounts practice state on firm changes and replaces the client detail view immediately on selection. Cleanup aborts obsolete reads. Access changes apply on the next API request. Refreshing the list reflects changes made in another session. The local seed command creates synthetic accounts separately from public registration.
-
-## Durable uploads
-
-React submits at most two independent file requests per batch at once. Express checks the session, firm and client before reading binary content. Each API process admits up to four concurrent upload requests. Node bounds the original at 5 MiB, checks PDF structure and page count using pdf-lib on a separate thread, and checks PNG and JPEG dimensions and decoding using sharp. This step validates input without OCR. Originals are never transformed.
-
-Inside a MongoDB transaction, Node rechecks active membership, checks the workspace hash, reserves the PDF slot and shared bytes, then writes document metadata, the original and one extraction job. A duplicate consumes no additional capacity. A failed write rolls back all reservations. This design serializes writes to the shared counter, a tradeoff for the small demo budget.
-
-Each new file returns HTTP 202 after commit, even when Python is stopped. The library polls the current page for pending work and offers a scoped attachment download. Changing workspaces cancels outstanding transfers and reads. Committed uploads remain in the original client. No worker claim loop or model requests run in P03. See the [HTTP contract](../LLD/schema.md#p03-upload-api).
-
-## Worker lifecycle
-
-The [consumer](../worker/consumer.py) runs in a background thread. One consumer processes one job at a time and rotates between eligible firms. Each claim uses a random lease token. A separate heartbeat renews the lease. Staged writes and job transitions check the same token, scope, revision, stage and database clock within a transaction. Another consumer can resume from persisted progress after expiry. A failed indexing stage retains extraction progress.
-
-The queue remains the source of truth when a wake request is lost. Node coalesces empty authenticated wake requests and retries on subsequent authorised checks. FastAPI signals the polling loop without creating work. The worker claims extraction and indexing jobs. [Indexing](../worker/indexing.py) groups clauses, passages and rows with parent context. Each guarded checkpoint replaces one page of chunks. A final transaction checks the page and ordinal manifest, sets the active revision, marks both job and document Ready and increments the workspace version.
-
-Express resolves the authorised workspace before querying Ready revision pairs. It searches the identifier index first, then the MongoDB text index. [Inspection](../frontend/src/Inspector.tsx) loads original bytes from the same authenticated API and overlays source boxes on PDF.js pages and images. Managers and assigned accountants can export the active revision as JSON.
-
-## Digital staging
-
-The [digital processor](../worker/digital.py) sends original bytes over stdin to a separate local Python process with a restricted environment. PDFium inspects geometry and images. pdfplumber collects positioned words. The parser returns validated page records. It has a 60-second timeout, a 384 MiB Linux address-space limit and output limits of 2 MB per page and 12 MB of JSON per document. These limits bound demo resource use and may reject unusually complex files.
-
-The [financial parser](../worker/finance.py) recognises column headings and maps words to columns by position. It preserves repeated tax lines and separates seller, buyer, manufacturer and invoice references. It checks printed totals against all item pages and records anchored differences. A mixed document waits for image processing before full reconciliation. Each page replacement and checkpoint share a lease-guarded transaction. Digital pages and successfully processed scans queue indexing together. The authorised library receives a limited review summary. Page evidence remains private until publication.
-
-The [scan subprocess](../worker/scan.py) receives original bytes without application credentials. It prepares separate colour and printed views, runs local OCR and returns the inverse coordinate transform. The [worker](../worker/ocr.py) can send a corrected colour page through the [Gemini adapter](../worker/vision.py) for difficult synthetic scans when explicitly authorised and configured. Local readings survive provider failures. Missing required evidence blocks indexing. Transient server errors can trigger one additional vision request within the same model allowance. The live synthetic run verified five Gemini page requests. Offline tests separately exercised local fallback and simulated provider failures.
-
 ## Services and ownership
 
 React and TypeScript provide the client workspace, batch results and document library. The library includes a PDF.js document inspector and cited chat. Express serves the Vite build and JSON API from the same origin. The browser communicates only with Node.
@@ -62,6 +28,40 @@ flowchart TB
     N -.->|Wake signal only on Render Free| P
 ```
 
+## Local foundation
+
+The [Compose stack](../compose.yaml) runs two application containers and MongoDB 8 on a single-node replica set. Express serves the compiled React app and JSON API. Python exposes health and readiness through FastAPI. Each process checks for a writable replica-set primary. Express applies the [shared MongoDB contract](../shared/collections.json) before accepting API traffic. Python can read and validate the version of a scoped workspace. The consumer processes one leased job at a time. Gemini is optional for synthetic documents. The [README](../README.md#run-locally) describes setup.
+
+## Identity and workspace boundaries
+
+Better Auth stores accounts and sessions in MongoDB. Registration creates a new practice and owner membership together. The browser receives an HTTP-only cookie. Express checks the session and current membership on every scoped request. Owners and admins have practice-wide access and can assign existing members to clients. Accountants can access their assigned clients. A client user can have at most one assignment within a firm. Membership and role may vary between firms for the same account.
+
+The Carbon Ledger shell uses CSS, DM Sans and Lucide. The server returns only accessible practices and clients. React remounts practice state on firm changes and replaces the client detail view immediately on selection. Cleanup aborts obsolete reads. Access changes apply on the next API request. Refreshing the list reflects changes made in another session. The local seed command creates synthetic accounts separately from public registration.
+
+## Durable uploads
+
+React submits at most two independent file requests per batch at once. Express checks the session, firm and client before reading binary content. Each API process admits up to four concurrent upload requests. Node bounds the original at 5 MiB, checks PDF structure and page count using pdf-lib on a separate thread, and checks PNG and JPEG dimensions and decoding using sharp. This step validates input without OCR. Originals are never transformed.
+
+Inside a MongoDB transaction, Node rechecks active membership, checks the workspace hash, reserves the PDF slot and shared bytes, then writes document metadata, the original and one extraction job. A duplicate consumes no additional capacity. A failed write rolls back all reservations. This design serializes writes to the shared counter, a tradeoff for the small demo budget.
+
+Each new file returns HTTP 202 after commit, even when Python is stopped. The library polls the current page for pending work and offers a scoped attachment download. Changing workspaces cancels outstanding transfers and reads. Committed uploads remain in the original client. Extraction starts asynchronously after admission. See the [HTTP contract](../LLD/schema.md#upload-api).
+
+## Worker lifecycle
+
+The [consumer](../worker/consumer.py) runs in a background thread. One consumer processes one job at a time and rotates between eligible firms. Each claim uses a random lease token. A separate heartbeat renews the lease. Staged writes and job transitions check the same token, scope, revision, stage and database clock within a transaction. Another consumer can resume from persisted progress after expiry. A failed indexing stage retains extraction progress.
+
+The queue remains the source of truth when a wake request is lost. Node coalesces empty authenticated wake requests and retries on subsequent authorised checks. FastAPI signals the polling loop without creating work. The worker claims extraction and indexing jobs. [Indexing](../worker/indexing.py) groups clauses, passages and rows with parent context. Each guarded checkpoint replaces one page of chunks. A final transaction checks the page and ordinal manifest, sets the active revision, marks both job and document Ready and increments the workspace version.
+
+Express resolves the authorised workspace before querying Ready revision pairs. It searches the identifier index first, then the MongoDB text index. [Inspection](../frontend/src/Inspector.tsx) loads original bytes from the same authenticated API and overlays source boxes on PDF.js pages and images. Managers and assigned accountants can export the active revision as JSON.
+
+## Digital staging
+
+The [digital processor](../worker/digital.py) sends original bytes over stdin to a separate local Python process with a restricted environment. PDFium inspects geometry and images. pdfplumber collects positioned words. The parser returns validated page records. It has a 60-second timeout, a 384 MiB Linux address-space limit and output limits of 2 MB per page and 12 MB of JSON per document. These limits bound demo resource use and may reject unusually complex files.
+
+The [financial parser](../worker/finance.py) recognises column headings and maps words to columns by position. It preserves repeated tax lines and separates seller, buyer, manufacturer and invoice references. It checks printed totals against all item pages and records anchored differences. A mixed document waits for image processing before full reconciliation. Each page replacement and checkpoint share a lease-guarded transaction. Digital pages and successfully processed scans queue indexing together. The authorised library receives a limited review summary. Page evidence remains private until publication.
+
+The [scan subprocess](../worker/scan.py) receives original bytes without application credentials. It prepares separate colour and printed views, runs local OCR and returns the inverse coordinate transform. The [worker](../worker/ocr.py) can send a corrected colour page through the [Gemini adapter](../worker/vision.py) for difficult synthetic scans when explicitly authorised and configured. Local readings survive provider failures. Missing required evidence blocks indexing. Transient server errors can trigger one additional vision request within the same model allowance. The live synthetic run verified five Gemini page requests. Offline tests separately exercised local fallback and simulated provider failures.
+
 ## Document processing
 
 1. Express verifies the user and selected workspace, checks limits and hashes the upload. Commit the original, metadata and job together. Return HTTP 202 with stable IDs before extraction starts. Identical bytes within a workspace reuse the existing record.
@@ -73,7 +73,7 @@ flowchart TB
 
 [Chat](../backend/src/chat.ts) isolates history by user, firm, client and optional document. [Retrieval](../backend/src/evidence.ts) selects up to 20 passages with original anchors. It diversifies across documents, ranks role labels, identifiers, deadlines and exceptions and expands adjacent context. The API validates access again before sending evidence and before saving a turn. Publication during retrieval or generation triggers one retry.
 
-[Generation](../backend/src/answer.ts) requires explicit synthetic-data consent and an available server key. Evidence IDs are temporary. Each accepted claim has a contiguous source quote and a page region computed from saved line boxes. The server rejects unknown IDs, altered quotations and unsupported numbers. These checks cannot prove every interpretation. For requested comparisons, the API can add a missing rule as a labelled source excerpt. Reviewers can inspect the cited originals and see when the system uses excerpts. The [two-firm evaluation](../README.md#two-firm-evaluation-p09) exercises isolation, interrupted processing, model unavailability and concurrent reads using synthetic data.
+[Generation](../backend/src/answer.ts) requires explicit synthetic-data consent and an available server key. Evidence IDs are temporary. Each accepted claim has a contiguous source quote and a page region computed from saved line boxes. The server rejects unknown IDs, altered quotations and unsupported numbers. These checks cannot prove every interpretation. For requested comparisons, the API can add a missing rule as a labelled source excerpt. Reviewers can inspect the cited originals and see when the system uses excerpts. The [two-firm evaluation](../README.md#two-firm-evaluation) exercises isolation, interrupted processing, model unavailability and concurrent reads using synthetic data.
 
 Apply firm and client permissions before search or cache access. Support a single document or all Ready documents. Rank passages with MongoDB text search, exact normalized identifiers, section headings and entity roles. Include nearby clauses, exceptions, amendments and separate evidence for each party. Evaluate paraphrases before adding vector search.
 

@@ -1,8 +1,12 @@
 # MongoDB collections and processing contract
 
-[Practice Desk](../HLD/architecture.md) uses a local replica set. P02 provisions the collections, BSON validators and indexes in [contract version 1](../shared/collections.json). Node installs the contract and Python loads the same file. Application IDs are ObjectIds. Memberships and firm ownership use the string ID returned by Better Auth. The adapter stores its own user references as ObjectIds. System dates are UTC and page numbers are 1-based. Digital extraction stages private pages. P06 stages OCR evidence. P07 publishes verified revisions. Chat retrieves evidence from Ready documents in the authorised workspace and returns page citations.
+[Architecture](../HLD/architecture.md) · [Upload sequence](#upload-to-search) · [Chat API](#chat-routes) · [Search cache](#retrieval-and-freshness)
 
-## P01 health contract
+Node installs the [shared database contract](../shared/collections.json). Python uses it to process jobs. Each record belongs to a firm and, for client documents, a client workspace. Dates use UTC. Page numbers start at one.
+
+Application IDs are ObjectIds. Memberships and ownership use Better Auth user ID strings. Its MongoDB adapter stores internal references as ObjectIds. Chat retrieves evidence from Ready documents in the authorised workspace and returns page citations.
+
+## Health contract
 
 Express on port 3000 and the Python service on port 8000 expose the following unauthenticated, non-cacheable GET routes. Responses omit connection details. Express serves the compiled frontend at the root path.
 
@@ -14,7 +18,7 @@ Express on port 3000 and the Python service on port 8000 expose the following un
 
 The CI suite checks transactions against its own temporary replica set. Express applies validators and indexes on its first successful database connection, including when triggered by readiness. Subsequent checks reuse the initialization result. Initialization failure leaves the API unavailable and can be retried.
 
-## P02 HTTP contract
+## HTTP contract
 
 All paths below start with `/api`. Send JSON and an allowed Origin on writes. Session cookies are HTTP-only, secure on HTTPS and backed by the database. Authentication routes allow 30 requests per minute per IP in this single-process deployment. Successful auth writes return `{ "ok": true }`. Errors use `{ "error": "…" }`. Missing sessions return 401, denied management operations return 403 and inaccessible practice or client IDs return 404.
 
@@ -61,7 +65,7 @@ Use arrays for reading order, cells, word boxes and annotations. Store monetary 
 - Check the session and active membership on every operation. Resolve the requested client in the selected firm, then apply scope in the database query itself. Restrict conversations to their author. Check access before serving cached results, job status, exports, originals or citations. Return 404 for inaccessible objects. Clear conversation state and cancel stale requests on a workspace switch.
 - Python derives scope from the claimed job and verifies document and original ownership before processing. It never accepts a user-supplied file path or remote URL.
 
-## P03 upload API
+## Upload API
 
 All routes below are relative to `/api/firms/:firmId/clients/:clientId/documents`. Send the session cookie. Reads and uploads require active client access. The response is non-cacheable. An inaccessible client, foreign document ID or mismatched parent returns 404.
 
@@ -124,7 +128,7 @@ Use a short [transaction](https://www.mongodb.com/docs/manual/core/transactions/
 
 ## Worker and recovery
 
-P04 adds the following operations to the [upload API](#p03-upload-api).
+The [upload API](#upload-api) exposes job status and retry controls.
 
 | Operation | Behaviour |
 | --- | --- |
@@ -144,7 +148,7 @@ Extraction success queues indexing with attempts reset. Transient errors use the
 - Allow three attempts per stage with 10 and 60 second delays, honouring longer provider backoff. Count abandoned attempts. Fail permanent corrupt input immediately. Save the failed stage and a safe reason. An authorised manual retry resets the failed stage under a cooldown and reuses its original and valid checkpoints.
 - On Render Free, a minimal Python web endpoint accepts only a server-authenticated empty wake signal over HTTPS. It acknowledges promptly and signals the existing worker loop. No job is created by this endpoint. Check MongoDB on process startup and during bounded polling with idle backoff. Coalesce wake requests and retry on pending status checks. A lost signal leaves the job durable. The worker needs no HTTP endpoint on an always-on host.
 
-## P05 staged pages
+## Staged pages
 
 The [Pydantic model](../worker/page_contract.py) and [Zod schema](../backend/src/page.ts) validate page version 1. The MongoDB envelope adds firmId, clientId, revision and _id. Convert documentId to its hex string and strip the envelope before validating in Node. Monetary and numeric cells store BSON Decimal128 and cross the JSON boundary as decimal strings. A missing value remains null. Raw text preserves commas, percent signs, original date spellings and credit signs.
 
@@ -164,7 +168,7 @@ Optional page.scan holds working dimensions, clockwise rotation, skew, inverse m
 3. Use Gemini for difficult scans. For printed fallback run Tesseract with English TSV output, no shell, one thread and a 45-second per-pass timeout. Orientation has at most 24 seconds within an 85-second OCR budget. The parent stops the scan subprocess after 110 seconds. If orientation times out, retain the original orientation. If the first text pass times out, a consented job with remaining budget can still use the image for vision. Limit OpenCV to one thread. Process one page at a time. Reconstruct rows using coordinates. Preserve printed totals and report differences after accounting for taxes, credits and fees.
 4. Flag uncertain handwriting with a source region. If a required page is unreadable, retain checkpoints and retry or fail extraction. Test a rotated image, quota exhaustion, forced timeout and concurrent search.
 
-## P07 search and inspection
+## Search and inspection
 
 Paths below are relative to the authorised client documents route.
 
@@ -173,7 +177,7 @@ Paths below are relative to the authorised client documents route.
 - GET `/:documentId/inspection?export=json` returns all active pages in order with decimal strings, source regions and warnings. Managers and assigned accountants can download. Client-role requests return 403. Staff without assignment receive 404.
 - Page numbers and chunk ordinals start at one. Each checkpoint replaces one scoped page's chunks in a transaction. The publication transaction verifies the expected page count and every (pageNo, ordinal) pair. A lost lease cancels publication. A replay rebuilds from staged pages without repeating OCR.
 
-## P08 chat routes
+## Chat routes
 
 Under the same documents path, GET `/chat` returns the Ready source list, generation availability, call limit and latest 40 messages. The optional documentId selects a separate conversation. POST `/chat` accepts a trimmed question of 1–700 characters, optional documentId and optional boolean external. The default is local excerpts. The API rate limit is 30 questions per authenticated user per minute. The independent generation cap defaults to six per process and a 30-second timeout.
 

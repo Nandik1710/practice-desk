@@ -1,5 +1,7 @@
 # Practice Desk release guide
 
+[Local setup](#run-locally-in-powershell) · [Tests](#test-options) · [Hosting](#deploy-with-mongodb-atlas-and-render)
+
 ## Run locally in PowerShell
 
 1. Install Git, Docker Desktop with Linux containers, and Node.js 22.13 or later. Start Docker Desktop.
@@ -43,7 +45,7 @@ $env:DESK_PYTHON = (Resolve-Path worker/.venv/Scripts/python.exe).Path
 npm run test:browser
 ```
 
-For live OCR set DESK_LIVE_VISION to 1 before running npm run ci with fixtures. For generated chat set DESK_LIVE_CHAT to 1 before npm run test:chat. Both use provider quota. Close that PowerShell session afterwards. See [evaluation results](README.md#two-firm-evaluation-p09).
+For live OCR set DESK_LIVE_VISION to 1 before running npm run ci with fixtures. For generated chat set DESK_LIVE_CHAT to 1 before npm run test:chat. Both use provider quota. Close that PowerShell session afterwards. See [evaluation results](README.md#two-firm-evaluation).
 
 ## Deploy with MongoDB Atlas and Render
 
