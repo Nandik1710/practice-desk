@@ -29,6 +29,20 @@ def scan():
 
 
 class OcrTests(unittest.TestCase):
+    @patch("scan.tesseract", side_effect=subprocess.TimeoutExpired("tesseract", 1))
+    @patch("scan.decode")
+    def test_slow_orientation_preserves_image_only_with_consent(self, decode, tess):
+        from scan import inspect
+        image = np.full((200, 300, 3), 255, dtype=np.uint8)
+        image[20:28, 40:230] = 0
+        decode.return_value = image, np.eye(3)
+        result = inspect(b"", 0, 300, 200, True)
+        self.assertEqual(result["words"], [])
+        self.assertTrue(result["image"])
+        self.assertEqual(result["rotation"], 0)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            inspect(b"", 0, 300, 200, False)
+
     @patch("scan.subprocess.run")
     def test_numeric_prefix_requires_agreement_and_label(self, run):
         words = [["GSTIN",1,1,20,10,92],["OZABCDE1234A1ZX",25,1,175,10,70]]

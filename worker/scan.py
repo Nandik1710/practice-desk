@@ -71,7 +71,7 @@ def tesseract(image, mode, deadline, osd=False):
         args.append("tsv")
     proc = subprocess.run(args, input=cv2.imencode(".png", image)[1].tobytes(),
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                          timeout=min(remaining, 30), env={**os.environ, "OMP_THREAD_LIMIT": "1"})
+                          timeout=min(remaining, 45), env={**os.environ, "OMP_THREAD_LIMIT": "1"})
     text = proc.stdout.decode("utf-8", "replace")
     if osd:
         return text
@@ -107,7 +107,12 @@ def direction(gray, deadline):
 
 
 def prepare(rgb, transform, deadline):
-    k = direction(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), deadline)
+    # Reserve time for actual text recognition on throttled CPUs. Keep the
+    # original coordinate system if orientation is inconclusive.
+    try:
+        k = direction(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), min(deadline, time.monotonic()+24))
+    except subprocess.TimeoutExpired:
+        k = 0
     h, w = rgb.shape[:2]
     transform = orientation((1, 6, 3, 8)[k], w, h) @ transform
     rgb = np.ascontiguousarray(np.rot90(rgb, -k))
@@ -185,7 +190,7 @@ def inspect(data, index, width, height, allow_image):
     rgb, matrix = decode(data, index, width, height)
     if np.ptp(rgb) < 3:
         return {"problem": "blank"}
-    deadline = time.monotonic()+30
+    deadline = time.monotonic()+85
     rgb, inverse, rotation, skew = prepare(rgb, matrix, deadline)
     gray, binary, ink = masks(rgb)
     h,w = gray.shape
@@ -196,7 +201,9 @@ def inspect(data, index, width, height, allow_image):
         try:
             words = tesseract(image, mode, deadline)
         except subprocess.TimeoutExpired:
-            if candidates:
+            # With consent, still supply the corrected image to vision when
+            # even the first local text pass times out.
+            if candidates or allow_image:
                 break
             raise
         if words:

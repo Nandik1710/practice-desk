@@ -92,7 +92,7 @@ def request_reading(image, key, model, *, opener=None, notes_only=False):
         "Content-Type":"application/json","x-goog-api-key":key})
     tokens = 0
     try:
-        with (opener or build_opener(NoRedirect())).open(req,timeout=35) as response:
+        with (opener or build_opener(NoRedirect())).open(req,timeout=65) as response:
             body = json.loads(response.read(1_500_000))
         tokens = int(body.get("usageMetadata",{}).get("totalTokenCount",0))
         if not 0 <= tokens <= 10_000_000:

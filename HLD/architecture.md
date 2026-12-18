@@ -1,10 +1,10 @@
 # Practice Desk architecture
 
-P01 through P08 run locally. Registration, workspace access, uploads, status, original downloads, queue recovery and digital staging are available. Local tests cover scan processing, publication, indexed search and source inspection. Cited chat runs locally. Hosting remains planned.
+The [hosted app](https://practice-desk-1710.onrender.com) runs Express and a Python processing service on Render Free with separate credentials for MongoDB Atlas Free. The same services run locally with Docker Compose.
 
 ## Local foundation
 
-The [Compose stack](../compose.yaml) runs two application containers and MongoDB 8 on a single-node replica set. Express serves the compiled React app and JSON API. Python exposes health and readiness through FastAPI. Each process checks for a writable replica-set primary. Express applies the [shared MongoDB contract](../shared/collections.json) before accepting API traffic. Python can read and validate the version of a scoped workspace. Document consumption and inference are future work. The [README](../README.md#run-locally) describes setup.
+The [Compose stack](../compose.yaml) runs two application containers and MongoDB 8 on a single-node replica set. Express serves the compiled React app and JSON API. Python exposes health and readiness through FastAPI. Each process checks for a writable replica-set primary. Express applies the [shared MongoDB contract](../shared/collections.json) before accepting API traffic. Python can read and validate the version of a scoped workspace. The consumer processes one leased job at a time. Gemini is optional for synthetic documents. The [README](../README.md#run-locally) describes setup.
 
 ## Identity and workspace boundaries
 

@@ -21,7 +21,7 @@ def prepare(data, page, send):
         child = subprocess.run([sys.executable, str(Path(__file__).with_name("scan.py")),
                                 str(page.pageNo-1), str(page.width), str(page.height), str(int(send))],
                                input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                               env=env, check=True, timeout=45)
+                               env=env, check=True, timeout=110)
         return json.loads(child.stdout)
     except subprocess.TimeoutExpired:
         return {"problem": "timeout"}

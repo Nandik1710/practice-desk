@@ -1,6 +1,19 @@
 # Practice Desk
 
-Practice Desk is a document review app for accounting practices. The local app supports sign-in, practice setup, team access, client libraries, batch uploads and original downloads.
+[Open Practice Desk](https://practice-desk-1710.onrender.com) · [Architecture](HLD/architecture.md) · [API and schema](LLD/schema.md)
+
+Practice Desk helps accounting teams inspect client documents and check answers against the original page. Render Free can take a minute or longer to wake. Keep the library open while uploads process. Use only synthetic documents.
+
+## Reviewer walkthrough
+
+Use the private demo credentials in two separate browser sessions. Signing up creates an empty, isolated practice.
+
+1. In **Practice Desk Demo**, open **Juniper Transit** and ask who supplied the steel. Open the invoice citation. Switch to **Meridian Venue Works** and distinguish the steel supplier from the manufacturer. Verify the registration separately.
+2. In **Cedar Advisory**, open **Cedar Fulfilment** and ask about a delayed temperature-controlled shipment. Compare the agreement on page 13 with the notice. Select just the notice and check whether it establishes a deadline.
+3. In **Pine Studio** in the first practice, inspect the scanned invoice. Compare the printed 3,250.00 to the line sum of 3,240.00. Ask for the quantity of receipt rolls and open the source.
+4. Try **OCR and Recovery** for uploads. Upload a duplicate, try a damaged PDF and query a Ready document during processing. Repeating a standalone question with the same scope and version should show a retrieval cache hit.
+
+Chat returns excerpts by default. Opt in separately for Gemini chat and for vision during upload. Review generated claims against the linked page.
 
 Start with the [run, test and deployment guide](DEPLOY.md). See the [two-firm evaluation](#two-firm-evaluation-p09) for reviewer scenarios and measured results.
 
@@ -24,7 +37,7 @@ Start with the [run, test and deployment guide](DEPLOY.md). See the [two-firm ev
 
 | Layer | Choice |
 | --- | --- |
-| Web interface | React, TypeScript, Vite, CSS, DM Sans and Lucide. PDF.js planned for inspection |
+| Web interface | React, TypeScript, Vite, CSS, DM Sans and Lucide. PDF.js for inspection |
 | Application API | Node.js, Express, Better Auth, MongoDB Node driver, Zod, pdf-lib and sharp |
 | Persistence | MongoDB Atlas for metadata, bounded original files, jobs, evidence and chat |
 | Processing | Python, PyMongo, Pydantic, pdfplumber, PDFium, Pillow, OpenCV and Tesseract |
@@ -194,10 +207,10 @@ With only MongoDB running in Compose, launch `npm start` and `worker/.venv/Scrip
 
 ## External services
 
-Live tests used Gemini for synthetic scans and cited questions. Model availability varied during testing. Account quota, billing status and hosted deployment have not been verified.
+Both Render services use the Free instance type. Atlas uses a Free cluster. The Gemini project was checked in AI Studio on 18 December 2026 and showed Free tier. Credentials are server-side. The hosted chat limit is two calls per minute per process. A document shares its vision allowance across pages and retries. Free quota and sleep can delay processing or leave only local excerpts available.
 
-Use synthetic or authorised, safely shareable documents. Keep original private files, credentials, model keys and temporary reviewer logins out of the repository and logs. The demo targets free hosting, with cold starts and provider quotas to be measured before release.
+Hosted checks with synthetic inputs verified signup, login, scan processing, an anchored Gemini response and byte-for-byte original download. The initial handwritten timber PNG exhausted its extraction retries on the shared CPU. Reproduce with the recovery folder’s handwritten page and enable vision. The worker now bounds orientation separately and preserves a corrected image for consented vision when text recognition times out. Review the transcription, numeric fields and warnings before relying on handwriting. A future improvement is to resume multi-page OCR from a verified page checkpoint so a late failure consumes less quota.
 
-## Submission target
+## Implementation and tool disclosure
 
-The UBI submission deadline is **18 December 2026 at 6 PM IST**. The release needs a public GitHub repository, an exact commit SHA or release tag, a working demo URL, top-level HLD and LLD folders and repeatable evaluation evidence. Temporary login details belong in the private submission form.
+OpenAI Codex assisted with implementation, review, testing, documentation and deployment. The stack above lists the application libraries and external model. Docker Compose, GitHub Actions and Playwright support verification. Render hosts the application and worker, MongoDB Atlas stores demo data and Google Gemini processes opted-in synthetic content. No model key, demo password or company fixture is required to run the offline evaluation.
