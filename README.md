@@ -209,4 +209,15 @@ With only MongoDB running in Compose, launch `npm start` and `worker/.venv/Scrip
 
 Both Render services use the Free instance type. Atlas uses a Free cluster. The Gemini project was checked in AI Studio on 18 December 2026 and showed Free tier. Credentials are server-side. The hosted chat limit is two calls per minute per process. A document shares its vision allowance across pages and retries. Free quota and sleep can delay processing or leave only local excerpts available.
 
-Hosted checks with synthetic inputs verified signup, login, scan processing, an anchored Gemini response and byte-for-byte original download. The initial handwritten timber PNG exhausted its extraction retries on the shared CPU. Reproduce with the recovery folder’s handwritten page and enable vision. The worker now bounds orientation separately and preserves a corrected image for consented vision when text recognition times out. Review the transcription, numeric fields and warnings before relying on handwriting. A future improvement is to resume multi-page OCR from a verified page checkpoint so a late failure consumes less quota.
+## Hosted verification
+
+All 14 documents across Juniper Transit, Meridian Venue Works, Cedar Fulfilment and OCR and Recovery reached Ready. The recovery folder’s handwritten timber PNG initially exhausted its retries and succeeded after the worker timing fix. The hosted checks also verified original downloads, cross-firm access denial, duplicate detection and repeat-query cache reuse.
+
+| Open this source | Check the result against the original |
+| --- | --- |
+| Juniper’s two-page timber invoice | 24 rows total. The printed total of ₹273,877.48 exceeds the calculated total of ₹273,802.48 by ₹75. |
+| Meridian’s GST register | 173 rows across seven pages. |
+| Cedar’s cold-chain agreement | Section 13.2 on page 13 gives 14 calendar days after scheduled delivery. The incident notice supplies no different deadline. |
+| Cedar’s receiving log | Page two contains 14 handwritten quantity entries and a warning for review. |
+
+Free instances can sleep. Recovery after a full idle period still needs a separate hosted check. Review flagged handwriting and identifiers against the original before relying on them.
